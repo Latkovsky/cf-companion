@@ -47,10 +47,23 @@ function history(id){let h=player(id)[9];if(h.length<2)return '';return heading(
 function trophyList(id){let results=w.titles.filter(t=>id?!t[5]&&t[1]==id:t[5]);if(id&&!results.length)return '';return heading('Трофеи')+group(results.map(([y,t,c,b,lv])=>row('cup/'+c,badge(t),w.cups[c]?cup(c):`Тип турнира ${b}`,`${y} · ${name(t)}`)),'В сохранении пока нет записей о трофеях.')}
 function transfers(id){return '<h1>Переходы</h1><p class="muted">Смена клуба между снимками. Указан день обнаружения в игре. Сумма и тип сделки неизвестны.</p>'+group(moves.filter(m=>!id||m[2]==id||m[3]==id).map(([p,n,a,b,yr,d])=>row('player/'+p,badge(b),esc(n),`${name(a)} → ${name(b)}<br>${date(d,yr)}`)),'Смен клуба пока не обнаружено.')}
 function career(){const gs=(byTeam[w.mine]||[]).filter(played);const season=w.career.find(h=>h[0]===w.year&&h[1]===w.mine);const r=record(w.mine,gs);const full=season&&r[0]===season[2]&&r[1]===season[3]&&r[3]===season[4];return `<div class="eyebrow">Карьера тренера</div><h1>${esc(w.coach)}</h1>`+group([clubRow(w.mine)])+(full?heading('Матчи сезона','games/'+w.mine+'/done')+'<div class="card">'+summary(w.mine,gs)+'</div>'+showGames(gs.slice(-3).reverse()):'')+heading('Сезоны','archive','Архив →')+group(w.career.map(([y,t,n,v,l])=>row('club/'+t,badge(t),`${y} · ${name(t)}`,`${n} игр · ${v} В · ${n-v-l} Н · ${l} П`,n?Math.round(v/n*100)+'%':'—')))+heading('Клубы тренера')+group(w.jobs.filter(j=>[73,74].includes(j[1])).map(([d,k,t])=>`<div class="row">${esc(d)} · ${esc(t)}</div>`))+trophyList()+heading('Трансферы')+group([row('moves/'+w.mine,'',name(w.mine),'Смена клуба между снимками'),row('moves','','Все клубы','История переходов')])}
-function archive(){return copyButton+'<h1>Архив</h1><p class="muted">Каждое изменённое сохранение хранится отдельно. Повторная проверка того же файла обновляет только время.</p>'+group(index.map(([id,slot,y,d,c,t,time,n])=>row('snap/'+id,'',`${esc(c)} · ${date(d,y)}`,`${stamp(time)} · ${n} матчей · ${esc(slot.split('/')[0])}`,id===current[0]?'✓':'›')))+heading('Проверка снимка')+empty(`Строк таблиц сверено: ${w.checks}. Расхождений: ${w.mismatch}. В таблицах показаны значения игры. Клубов: ${allTeams.filter(i=>!team(i).national).length}, сборных: ${allTeams.filter(i=>team(i).national).length}. Эмблемы: luukhopman / football-logos. Для остальных — инициалы.`)}
+function archive(){
+ const saves=new Map();
+ for(const item of index){const slot=item[1];if(!saves.has(slot))saves.set(slot,[]);saves.get(slot).push(item)}
+ const rows=[...saves.entries()].map(([slot,items])=>{
+  const [id,,year,day,coach,,,,copy]=items[0],file=slot.split('/')[0],count=items.length;
+  return row('slot/'+id,'',`${esc(file)} · ${esc(coach)}`,`${count} ${count===1?'снимок':'снимка'} · ${date(day,year)} · ${copy?'копия':'из игры'}`,`⌄ ${count}`);
+ });
+ return copyButton+'<h1>Архив сейвов</h1><p class="muted">Сейвы сгруппированы. Нажмите на строку со стрелкой, чтобы открыть снимки этого сейва.</p>'+group(rows,'Сохранений пока нет. Нажмите «Обновить сохранение».')+heading('Проверка выбранного снимка')+empty(`Строк таблиц сверено: ${w.checks}. Расхождений: ${w.mismatch}. В таблицах показаны значения игры. Клубов: ${allTeams.filter(i=>!team(i).national).length}, сборных: ${allTeams.filter(i=>team(i).national).length}. Эмблемы: luukhopman / football-logos. Для остальных — инициалы.`)
+}
+function saveArchive(id){
+ const selected=index.find(a=>a[0]===+id);if(!selected)return empty('Сейв отсутствует в архиве');
+ const items=index.filter(a=>a[1]===selected[1]);
+ return '<h1>'+esc(selected[4])+'</h1><p class="muted">'+esc(selected[1].split('/')[0])+' · '+items.length+' снимков. Выберите снимок, чтобы открыть его данные.</p>'+group(items.map(([snap,slot,y,d,c,t,time,n,copy])=>row('snap/'+snap,'',`${date(d,y)} · ${esc(c)}`,`${stamp(time)} · ${n} матчей · ${copy?'локальная копия':'из игры'}`,snap===current[0]?'✓ текущий':'Открыть ›')),'В этом сейве пока нет снимков.')
+}
 let results,offset,draw;
 function directory(p){return `<h1>${p?'Игроки':'Клубы и сборные'}</h1><input type="search" placeholder="${p?'Имя игрока или клуб':'Клуб или страна'}" id="search"><small id="found"></small><div id="rows" class="group"></div><div id="extra"></div>`}
 function search(page){let q=$('#search').value.toLowerCase().trim(),people=page==='players';results=(people?allPeople:allTeams).filter(i=>(people?player(i)[0]+' '+team(player(i)[1]).name:team(i).name+' '+w.countries[team(i).country]).toLowerCase().includes(q));offset=0;draw=people?i=>person(i):clubRow;$('#rows').innerHTML='';$('#found').textContent=`Найдено: ${results.length}`;more()}
 function more(){$('#rows').insertAdjacentHTML('beforeend',results.slice(offset,offset+80).map(draw).join(''));offset+=80;$('#extra').innerHTML=offset<results.length?go('more','Показать ещё','primary'):''}
-const pages={home,match,career,world,club,cup:competition,player:profile,games,archive,moves:transfers,clubs:()=>directory(false),players:()=>directory(true)};
+const pages={home,match,career,world,club,cup:competition,player:profile,games,archive,slot:saveArchive,moves:transfers,clubs:()=>directory(false),players:()=>directory(true)};
 load();
