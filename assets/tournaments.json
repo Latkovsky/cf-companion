@@ -1,0 +1,484 @@
+{
+ "league:10:1": {
+  "id": "algeria-ligue-1",
+  "source": "football-logos/algeria/ligue-1/ligue-1.png"
+ },
+ "Кубок (Алжир)": {
+  "id": "cf-algeria-cup",
+  "source": "CF Companion"
+ },
+ "league:97:1": {
+  "id": "england-english-premier-league",
+  "source": "football-logos/england/english-premier-league/english-premier-league.png",
+  "trophy": 12
+ },
+ "league:97:2": {
+  "id": "england-efl-championship",
+  "source": "football-logos/england/efl-championship/efl-championship.png"
+ },
+ "Кубок (Англия)": {
+  "id": "england-emirates-fa-cup",
+  "source": "football-logos/england/emirates-fa-cup/emirates-fa-cup.png",
+  "trophy": 29
+ },
+ "league:11:1": {
+  "id": "argentina-argentina-primera-division",
+  "source": "football-logos/argentina/argentina-primera-division/argentina-primera-division.png"
+ },
+ "league:11:2": {
+  "id": "argentina-primera-nacional",
+  "source": "football-logos/argentina/primera-nacional/primera-nacional.png"
+ },
+ "Кубок (Аргентина)": {
+  "id": "argentina-copa-argentina",
+  "source": "football-logos/argentina/copa-argentina/copa-argentina.png"
+ },
+ "league:25:1": {
+  "id": "belarus-belarusian-premier-league",
+  "source": "football-logos/belarus/belarusian-premier-league/belarusian-premier-league.png"
+ },
+ "Кубок (Беларусь)": {
+  "id": "belarus-belarusian-cup",
+  "source": "football-logos/belarus/belarusian-cup/belarusian-cup.png"
+ },
+ "league:21:1": {
+  "id": "belgium-jupiler-pro-league",
+  "source": "football-logos/belgium/jupiler-pro-league/jupiler-pro-league.png"
+ },
+ "Кубок (Бельгия)": {
+  "id": "belgium-belgian-cup",
+  "source": "football-logos/belgium/belgian-cup/belgian-cup.png"
+ },
+ "league:31:1": {
+  "id": "bulgaria-parva-liga",
+  "source": "football-logos/bulgaria/parva-liga/parva-liga.png"
+ },
+ "Кубок (Болгария)": {
+  "id": "cf-bulgaria-cup",
+  "source": "CF Companion"
+ },
+ "league:26:1": {
+  "id": "bolivia-primera-division-de-bolivia",
+  "source": "football-logos/bolivia/primera-division-de-bolivia/primera-division-de-bolivia.png"
+ },
+ "Кубок (Боливия)": {
+  "id": "cf-bolivia-cup",
+  "source": "CF Companion"
+ },
+ "league:27:1": {
+  "id": "bosnia-and-herzegovina-premier-league",
+  "source": "football-logos/bosnia-and-herzegovina/premier-league/premier-league.png"
+ },
+ "Кубок (Босния)": {
+  "id": "cf-bosnia-and-herzegovina-cup",
+  "source": "CF Companion"
+ },
+ "league:29:1": {
+  "id": "brazil-brazilian-serie-a",
+  "source": "football-logos/brazil/brazilian-serie-a/brazilian-serie-a.png"
+ },
+ "league:29:2": {
+  "id": "brazil-brazilian-serie-b",
+  "source": "football-logos/brazil/brazilian-serie-b/brazilian-serie-b.png"
+ },
+ "Кубок (Бразилия)": {
+  "id": "brazil-copa-do-brasil",
+  "source": "football-logos/brazil/copa-do-brasil/copa-do-brasil.png"
+ },
+ "league:198:1": {
+  "id": "venezuela-primera-division-de-venezuela",
+  "source": "football-logos/venezuela/primera-division-de-venezuela/primera-division-de-venezuela.png"
+ },
+ "Кубок (Венесуэла)": {
+  "id": "cf-venezuela-cup",
+  "source": "CF Companion"
+ },
+ "league:3:1": {
+  "id": "germany-bundesliga",
+  "source": "football-logos/germany/bundesliga/bundesliga.png",
+  "trophy": 10
+ },
+ "league:3:2": {
+  "id": "germany-2-bundesliga",
+  "source": "football-logos/germany/2-bundesliga/2-bundesliga.png"
+ },
+ "Кубок (Германия)": {
+  "id": "germany-dfb-pokal",
+  "source": "football-logos/germany/dfb-pokal/dfb-pokal.png",
+  "trophy": 27
+ },
+ "league:78:1": {
+  "id": "greece-super-league-1",
+  "source": "football-logos/greece/super-league-1/super-league-1.png"
+ },
+ "league:78:2": {
+  "id": "greece-super-league-2",
+  "source": "football-logos/greece/super-league-2/super-league-2.png"
+ },
+ "Кубок (Греция)": {
+  "id": "greece-greek-cup",
+  "source": "football-logos/greece/greek-cup/greek-cup.png"
+ },
+ "league:57:1": {
+  "id": "egypt-egyptian-premier-league",
+  "source": "football-logos/egypt/egyptian-premier-league/egyptian-premier-league.png"
+ },
+ "Кубок (Египет)": {
+  "id": "cf-egypt-cup",
+  "source": "CF Companion"
+ },
+ "league:96:1": {
+  "id": "indonesia-indonesian-super-league",
+  "source": "football-logos/indonesia/indonesian-super-league/indonesian-super-league.png"
+ },
+ "Кубок (Индонезия)": {
+  "id": "cf-indonesia-cup",
+  "source": "CF Companion"
+ },
+ "league:98:1": {
+  "id": "iran-persian-gulf-pro-league",
+  "source": "football-logos/iran/persian-gulf-pro-league/persian-gulf-pro-league.png"
+ },
+ "Кубок (Иран)": {
+  "id": "cf-iran-cup",
+  "source": "CF Companion"
+ },
+ "league:65:1": {
+  "id": "spain-la-liga",
+  "source": "football-logos/spain/la-liga/la-liga.png",
+  "trophy": 11
+ },
+ "league:65:2": {
+  "id": "spain-la-liga-2",
+  "source": "football-logos/spain/la-liga-2/la-liga-2.png"
+ },
+ "Кубок (Испания)": {
+  "id": "spain-copa-del-rey",
+  "source": "football-logos/spain/copa-del-rey/copa-del-rey.png",
+  "trophy": 94
+ },
+ "league:104:1": {
+  "id": "italy-serie-a",
+  "source": "football-logos/italy/serie-a/serie-a.png",
+  "trophy": 13
+ },
+ "league:104:2": {
+  "id": "italy-serie-b",
+  "source": "football-logos/italy/serie-b/serie-b.png"
+ },
+ "Кубок (Италия)": {
+  "id": "italy-coppa-italia",
+  "source": "football-logos/italy/coppa-italia/coppa-italia.png"
+ },
+ "league:40:1": {
+  "id": "kazakhstan-kazakhstan-premier-league",
+  "source": "football-logos/kazakhstan/kazakhstan-premier-league/kazakhstan-premier-league.png"
+ },
+ "Кубок (Казахстан)": {
+  "id": "cf-kazakhstan-cup",
+  "source": "CF Companion"
+ },
+ "league:46:1": {
+  "id": "colombia-categoria-primera-a",
+  "source": "football-logos/colombia/categoria-primera-a/categoria-primera-a.png"
+ },
+ "Кубок (Колумбия)": {
+  "id": "colombia-copa-colombia",
+  "source": "football-logos/colombia/copa-colombia/copa-colombia.png"
+ },
+ "league:129:1": {
+  "id": "morocco-botola-pro",
+  "source": "football-logos/morocco/botola-pro/botola-pro.png"
+ },
+ "Кубок (Марокко)": {
+  "id": "cf-morocco-cup",
+  "source": "CF Companion"
+ },
+ "league:131:1": {
+  "id": "mexico-liga-mx",
+  "source": "football-logos/mexico/liga-mx/liga-mx.png"
+ },
+ "league:131:2": {
+  "id": "mexico-liga-de-expansion-mx",
+  "source": "football-logos/mexico/liga-de-expansion-mx/liga-de-expansion-mx.png"
+ },
+ "Кубок (Мексика)": {
+  "id": "mexico-copa-mx",
+  "source": "football-logos/mexico/copa-mx/copa-mx.png"
+ },
+ "league:141:1": {
+  "id": "nigeria-nigeria-premier-football-league",
+  "source": "football-logos/nigeria/nigeria-premier-football-league/nigeria-premier-football-league.png"
+ },
+ "Кубок (Нигерия)": {
+  "id": "cf-nigeria-cup",
+  "source": "CF Companion"
+ },
+ "league:85:1": {
+  "id": "netherlands-eredivisie",
+  "source": "football-logos/netherlands/eredivisie/eredivisie.png",
+  "trophy": 16
+ },
+ "Кубок (Нидерланды)": {
+  "id": "netherlands-knvb-cup",
+  "source": "football-logos/netherlands/knvb-cup/knvb-cup.png"
+ },
+ "league:150:1": {
+  "id": "paraguay-copa-de-primera",
+  "source": "football-logos/paraguay/copa-de-primera/copa-de-primera.png"
+ },
+ "Кубок (Парагвай)": {
+  "id": "cf-paraguay-cup",
+  "source": "CF Companion"
+ },
+ "league:151:1": {
+  "id": "peru-peruvian-primera-division",
+  "source": "football-logos/peru/peruvian-primera-division/peruvian-primera-division.png"
+ },
+ "Кубок (Перу)": {
+  "id": "cf-peru-cup",
+  "source": "CF Companion"
+ },
+ "league:152:1": {
+  "id": "poland-ekstraklasa",
+  "source": "football-logos/poland/ekstraklasa/ekstraklasa.png"
+ },
+ "league:152:2": {
+  "id": "poland-1-liga",
+  "source": "football-logos/poland/1-liga/1-liga.png"
+ },
+ "league:152:3": {
+  "id": "cf-poland-l3",
+  "source": "CF Companion"
+ },
+ "Кубок (Польша)": {
+  "id": "cf-poland-cup",
+  "source": "CF Companion"
+ },
+ "league:154:1": {
+  "id": "portugal-primeira-liga",
+  "source": "football-logos/portugal/primeira-liga/primeira-liga.png"
+ },
+ "league:154:2": {
+  "id": "portugal-liga-portugal-2",
+  "source": "football-logos/portugal/liga-portugal-2/liga-portugal-2.png"
+ },
+ "Кубок (Португалия)": {
+  "id": "portugal-taca-de-portugal",
+  "source": "football-logos/portugal/taca-de-portugal/taca-de-portugal.png"
+ },
+ "league:162:1": {
+  "id": "russia-russian-premier-league",
+  "source": "football-logos/russia/russian-premier-league/russian-premier-league.png"
+ },
+ "league:162:2": {
+  "id": "russia-russian-first-league",
+  "source": "football-logos/russia/russian-first-league/russian-first-league.png"
+ },
+ "Кубок (Россия)": {
+  "id": "russia-russian-cup",
+  "source": "football-logos/russia/russian-cup/russian-cup.png"
+ },
+ "league:160:1": {
+  "id": "romania-superliga",
+  "source": "football-logos/romania/superliga/superliga.png"
+ },
+ "Кубок (Румыния)": {
+  "id": "cf-romania-cup",
+  "source": "CF Companion"
+ },
+ "league:9:1": {
+  "id": "saudi-arabia-saudi-professional-league",
+  "source": "football-logos/saudi-arabia/saudi-professional-league/saudi-professional-league.png"
+ },
+ "Кубок (Саудовская Аравия)": {
+  "id": "cf-saudi-arabia-cup",
+  "source": "CF Companion"
+ },
+ "league:171:1": {
+  "id": "serbia-serbian-superliga",
+  "source": "football-logos/serbia/serbian-superliga/serbian-superliga.png"
+ },
+ "Кубок (Сербия)": {
+  "id": "cf-serbia-cup",
+  "source": "CF Companion"
+ },
+ "league:190:1": {
+  "id": "tunisia-ligue-1",
+  "source": "football-logos/tunisia/ligue-1/ligue-1.png"
+ },
+ "Кубок (Тунис)": {
+  "id": "cf-tunisia-cup",
+  "source": "CF Companion"
+ },
+ "league:192:1": {
+  "id": "turkey-super-lig",
+  "source": "football-logos/turkey/super-lig/super-lig.png"
+ },
+ "league:192:2": {
+  "id": "turkey-1st-lig",
+  "source": "football-logos/turkey/1st-lig/1st-lig.png"
+ },
+ "Кубок (Турция)": {
+  "id": "turkey-turkish-cup",
+  "source": "football-logos/turkey/turkish-cup/turkish-cup.png",
+  "trophy": 148
+ },
+ "league:196:1": {
+  "id": "uzbekistan-uzbekistan-super-league",
+  "source": "football-logos/uzbekistan/uzbekistan-super-league/uzbekistan-super-league.png"
+ },
+ "Кубок (Узбекистан)": {
+  "id": "cf-uzbekistan-cup",
+  "source": "CF Companion"
+ },
+ "league:193:1": {
+  "id": "ukraine-ukrainian-premier-league",
+  "source": "football-logos/ukraine/ukrainian-premier-league/ukrainian-premier-league.png"
+ },
+ "league:193:2": {
+  "id": "ukraine-persha-liga",
+  "source": "football-logos/ukraine/persha-liga/persha-liga.png"
+ },
+ "Кубок (Украина)": {
+  "id": "cf-ukraine-cup",
+  "source": "CF Companion"
+ },
+ "league:195:1": {
+  "id": "uruguay-liga-auf-uruguaya",
+  "source": "football-logos/uruguay/liga-auf-uruguaya/liga-auf-uruguaya.png"
+ },
+ "Кубок (Уругвай)": {
+  "id": "cf-uruguay-cup",
+  "source": "CF Companion"
+ },
+ "league:72:1": {
+  "id": "france-ligue-1",
+  "source": "football-logos/france/ligue-1/ligue-1.png"
+ },
+ "league:72:2": {
+  "id": "france-ligue-2",
+  "source": "football-logos/france/ligue-2/ligue-2.png"
+ },
+ "Кубок (Франция)": {
+  "id": "france-french-cup",
+  "source": "football-logos/france/french-cup/french-cup.png"
+ },
+ "league:159:1": {
+  "id": "czech-republic-chance-liga",
+  "source": "football-logos/czech-republic/chance-liga/chance-liga.png"
+ },
+ "league:159:2": {
+  "id": "czech-republic-chance-narodni-liga",
+  "source": "football-logos/czech-republic/chance-narodni-liga/chance-narodni-liga.png"
+ },
+ "Кубок (Чешская Республика)": {
+  "id": "cf-czech-republic-cup",
+  "source": "CF Companion"
+ },
+ "league:42:1": {
+  "id": "chile-liga-de-primera",
+  "source": "football-logos/chile/liga-de-primera/liga-de-primera.png"
+ },
+ "Кубок (Чили)": {
+  "id": "chile-copa-chile",
+  "source": "football-logos/chile/copa-chile/copa-chile.png"
+ },
+ "league:60:1": {
+  "id": "ecuador-liga-pro-serie-a",
+  "source": "football-logos/ecuador/liga-pro-serie-a/liga-pro-serie-a.png"
+ },
+ "Кубок (Эквадор)": {
+  "id": "cf-ecuador-cup",
+  "source": "CF Companion"
+ },
+ "league:1:1": {
+  "id": "south-africa-premier-soccer-league",
+  "source": "football-logos/south-africa/premier-soccer-league/premier-soccer-league.png"
+ },
+ "Кубок (Южная Африка)": {
+  "id": "cf-south-africa-cup",
+  "source": "CF Companion"
+ },
+ "konrent.v": {
+  "id": "tournaments-fifa-club-world-cup",
+  "source": "football-logos/tournaments/fifa-club-world-cup/fifa-club-world-cup.png",
+  "trophy": 318
+ },
+ "konrent.q": {
+  "id": "tournaments-uefa-champions-league",
+  "source": "football-logos/tournaments/uefa-champions-league/uefa-champions-league.png",
+  "trophy": 4
+ },
+ "konrent.m": {
+  "id": "tournaments-conmebol-libertadores",
+  "source": "football-logos/tournaments/conmebol-libertadores/conmebol-libertadores.png"
+ },
+ "konrent.o": {
+  "id": "tournaments-caf-champions-league",
+  "source": "football-logos/tournaments/caf-champions-league/caf-champions-league.png"
+ },
+ "konrent.p": {
+  "id": "tournaments-afc-champions-league-elite",
+  "source": "football-logos/tournaments/afc-champions-league-elite/afc-champions-league-elite.png"
+ },
+ "konrent.r": {
+  "id": "tournaments-concacaf-champions-cup",
+  "source": "football-logos/tournaments/concacaf-champions-cup/concacaf-champions-cup.png"
+ },
+ "konrent.t": {
+  "id": "cf-tournaments-t",
+  "source": "CF Companion"
+ },
+ "konrent.a": {
+  "id": "cf-tournaments-a",
+  "source": "CF Companion"
+ },
+ "konrent.s": {
+  "id": "tournaments-uefa-europa-league",
+  "source": "football-logos/tournaments/uefa-europa-league/uefa-europa-league.png",
+  "trophy": 264
+ },
+ "konrent.d": {
+  "id": "tournaments-uefa-conference-league",
+  "source": "football-logos/tournaments/uefa-conference-league/uefa-conference-league.png"
+ },
+ "konrent.z": {
+  "id": "tournaments-conmebol-copa-sudamericana",
+  "source": "football-logos/tournaments/conmebol-copa-sudamericana/conmebol-copa-sudamericana.png"
+ },
+ "konrent.f": {
+  "id": "tournaments-conmebol-copa-america-2024",
+  "source": "football-logos/tournaments/conmebol-copa-america-2024/conmebol-copa-america-2024.png",
+  "trophy": 106
+ },
+ "konrent.k": {
+  "id": "tournaments-uefa-euro-2028",
+  "source": "football-logos/tournaments/uefa-euro-2028/uefa-euro-2028.png",
+  "trophy": 102
+ },
+ "konrent.e": {
+  "id": "tournaments-africa-cup-of-nations-2027",
+  "source": "football-logos/tournaments/africa-cup-of-nations-2027/africa-cup-of-nations-2027.png",
+  "trophy": 105
+ },
+ "konrent.g": {
+  "id": "tournaments-afc-asian-cup",
+  "source": "football-logos/tournaments/afc-asian-cup/afc-asian-cup.png",
+  "trophy": 104
+ },
+ "konrent.i": {
+  "id": "tournaments-concacaf-gold-cup",
+  "source": "football-logos/tournaments/concacaf-gold-cup/concacaf-gold-cup.png",
+  "trophy": 107
+ },
+ "konrent.h": {
+  "id": "cf-tournaments-h",
+  "source": "CF Companion"
+ },
+ "konrent.l": {
+  "id": "tournaments-fifa-world-cup-2026",
+  "source": "football-logos/tournaments/fifa-world-cup-2026/fifa-world-cup-2026.png",
+  "trophy": 101
+ }
+}

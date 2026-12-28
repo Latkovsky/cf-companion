@@ -1,0 +1,23 @@
+// Real 2026/27 exports and the coach list from the read-only save probe.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const read=p=>JSON.parse(fs.readFileSync('build/'+p+'.json'));
+const old=read('previous-save-6'),start=read('perisic/7'),latest=read('perisic/10');
+latest.formerPlayers=read('perisic/coaches');
+const context=vm.createContext({});
+vm.runInContext(fs.readFileSync('assets/history.js','utf8'),context);
+const {rolloverExits,retirementHistory}=context;
+const lost=rolloverExits(old,start,6);
+const absent=[[1498,'Ivan Perišić',72,2027,30,52,38,9,10,4],[6457,'Dániel Póser',316,2027,30,88,37,8,9,0]];
+assert.ok(!lost.some(m=>absent.some(a=>a[1]===m[1])));
+const history=retirementHistory(latest,absent,lost);
+assert.ok(history.retired.some(m=>m[1]==='Ivan Perišić'));
+assert.ok(history.retired.some(m=>m[1]==='Dániel Póser'));
+assert.equal(history.coaches.length,40);
+assert.equal(history.coaches.find(c=>c.name==='David Ospina').player[1],'David Ospina');
+assert.ok(!history.coaches.find(c=>c.name==='Nemanja Miletic').player);
+assert.equal(history.promoted.size,39);
+assert.ok(!history.promoted.has(absent[0]));
+assert.equal(retirementHistory(start,absent,[]).retired.length,0);
+assert.equal(retirementHistory(latest,[[42,'Test',1,2027,30,65,23,9,10,2]],[]).unknown.length,1);
+assert.equal(rolloverExits(start,latest,7).length,0);
+console.log('OK:',history.retired.length,'retired,',history.promoted.size,'unambiguous coaching profiles');

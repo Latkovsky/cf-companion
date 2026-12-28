@@ -30,7 +30,9 @@ final class Source {
         try{byte[] data=bytes(p.getInputStream());if(p.waitFor()!=0){android.util.Log.w("CFComp","su: "+new String(bytes(p.getErrorStream()),StandardCharsets.UTF_8));throw new IOException("Нет доступа к CyberFoot. Разрешите root для CF Companion в Magisk и повторите.");}return data;}
         finally{timer.shutdownNow();p.destroy();}
     }
-    static long scan(Context ctx,Store store,boolean copy,World.Progress progress)throws Exception {
+    // Only skip a repeat parse after a successful import in this process.
+    private static String lastLive="";
+    static long scan(Context ctx,Store store,boolean copy,boolean automatic,World.Progress progress)throws Exception {
         progress.at(4,"Проверка версии CyberFoot");ApplicationInfo app=ctx.getPackageManager().getApplicationInfo(GAME,0);
         if(!APK_HASH.equals(hash(bytes(new FileInputStream(app.sourceDir)))))throw new IOException("Версия игры изменилась. Нужна проверка совместимости парсера.");
         String file,digest;byte[] data;
@@ -50,9 +52,12 @@ final class Source {
         progress.at(16,"Чтение "+file);data=su("/system/bin/cat "+path);digest=hash(data);
         if(data.length<100 || !new String(su("/system/bin/sha256sum "+path),StandardCharsets.US_ASCII).startsWith(digest+" "))throw new IOException("Файл изменился во время чтения. Повторите после сохранения игры.");
         }
+        if(automatic&&!copy&&store.removed(digest))return -1;
+        if(automatic&&!copy&&lastLive.equals(file+":"+digest))return 0;
         progress.at(25,"Чтение игрового мира · Kryo");ClassLoader loader=new PathClassLoader(app.sourceDir,ClassLoader.getSystemClassLoader());
         Object root=new Reader().read(loader,data);JSONObject world=new World().parse(root,progress);
         progress.at(89,"Сохранение истории в SQLite");long id=store.save(file,digest,world,copy);
+        lastLive=copy?"":file+":"+digest;
         android.util.Log.i("CFComp","scan="+id+" bytes="+data.length+" teams="+world.getJSONObject("teams").length()+" players="+world.getJSONObject("players").length()+" games="+world.getJSONArray("games").length()+" played="+world.getInt("played")+" checks="+world.getInt("checks")+" mismatch="+world.getInt("mismatch"));return id;
     }
 }
