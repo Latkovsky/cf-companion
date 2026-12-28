@@ -1,0 +1,12 @@
+build/
+signing/
+*.apk
+*.idsig
+*.s26
+*.a26
+*.sbck
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+.DS_Store
