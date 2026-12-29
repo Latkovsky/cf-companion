@@ -557,6 +557,64 @@ function seasonRoster(source,world){
   return result;
 }
 
+// A player who played more games than the club played outside a competition
+// must have appeared in it. Use only one club spell and complete season totals.
+function seasonParticipation(world,history,year){
+  if(year>=world.year)return;
+  const spells=history.filter(r=>r[0]===year&&!world.teams[r[1]]?.national);
+  if(spells.length!==1)return;
+  const [,club,apps]=spells[0];
+  if(!world.teams[club]||!Number.isInteger(apps)||apps<=0)return;
+  const counts=new Map();
+  let total=0;
+  for(const [y,key,t,,games] of world.records){
+    if(y!==year||t!==club)continue;
+    if(!world.cups[key]||counts.has(key)||!Number.isInteger(games)||games<0)return;
+    counts.set(key,games);
+    total+=games;
+  }
+  if(apps>total)return;
+  const competitions=new Set();
+  for(const [key,games] of counts){
+    if(apps>total-games)competitions.add(key);
+  }
+  return {club,competitions};
+}
+
+// CyberFoot drops the youth-squad entry when a player is promoted. Reconnect
+// earlier best.q observations by the same stable identity and record the
+// academy only when the match is unique and the age trajectory is exact.
+function youthOrigins(observations,world,currentScan,currentDay=world.day){
+  const result=new Map(),byName=new Map();
+  for(const [scan,year,day,entries] of observations||[]){
+    const older=year<world.year;
+    const sameYear=year===world.year&&(Number.isInteger(currentDay)&&Number.isInteger(day)
+      ?day<currentDay||day===currentDay&&scan<currentScan
+      :scan<currentScan);
+    if(!older&&!sameYear)continue;
+    for(const [club,name,nation,age,pos] of entries||[]){
+      const team=world.teams[club];
+      if(!team||team.national||!name||!Number.isInteger(age)||age<10||age>25)continue;
+      if(!byName.has(name))byName.set(name,[]);
+      byName.get(name).push({club,year,scan,nation,age,pos});
+    }
+  }
+  if(!byName.size)return result;
+  const identity=p=>[p[0],p[4],p[3],p[2]].join('\u0001');
+  const counts=new Map();
+  for(const p of Object.values(world.players||{}))counts.set(identity(p),(counts.get(identity(p))||0)+1);
+  for(const [id,p] of Object.entries(world.players||{})){
+    if(counts.get(identity(p))!==1)continue;
+    const candidates=(byName.get(p[0])||[]).filter(o=>o.nation===p[4]&&o.pos===p[3]&&o.age===p[2]-(world.year-o.year));
+    if(!candidates.length)continue;
+    candidates.sort((a,b)=>b.year-a.year||b.scan-a.scan);
+    const best=candidates[0],latest=candidates.filter(o=>o.year===best.year&&o.scan===best.scan);
+    if(new Set(latest.map(o=>o.club)).size!==1)continue;
+    result.set(id,{club:best.club,year:best.year,scan:best.scan});
+  }
+  return result;
+}
+
 // Assign appearances by day only when the player's entire calendar and the
 // competition goal counters reconcile with the team totals in this snapshot.
 function playerCompetitions(source,world,id){

@@ -12,12 +12,20 @@ const index=Object.entries(files).map(([path,file])=>{
 const nodes={'#match-events':{dataset:{}}};
 const context=vm.createContext({console,window:{},scrollTo(){},document:{
   querySelector:key=>key==='#search'?null:(nodes[key]??={}),addEventListener(){}
-},fetch:async path=>({json:async()=>{
-  if(path==='index.json')return index;
-  if(path==='crests.json')return {};
-  if(path==='tournaments.json')return JSON.parse(fs.readFileSync('assets/tournaments.json','utf8'));
-  return {world:JSON.parse(read(files[path])),moves:[]};
-}})});
+},fetch:async path=>({
+  json:async()=>{
+    if(path==='index.json')return index;
+    if(path==='crests.json')return {};
+    if(path==='tournaments.json')return JSON.parse(fs.readFileSync('assets/tournaments.json','utf8'));
+    return {world:JSON.parse(read(files[path])),moves:[]};
+  },
+  text:async()=>{
+    if(path==='index.json')return JSON.stringify(index);
+    if(path==='crests.json')return '{}';
+    if(path==='tournaments.json')return read('assets/tournaments.json');
+    return JSON.stringify({world:JSON.parse(read(files[path])),moves:[]});
+  }
+})});
 const run=source=>vm.runInContext(source,context);
 async function check(){
   run(read('assets/history.js'));
@@ -208,7 +216,7 @@ async function check(){
   assert.doesNotMatch(manager+yearStats,/data-go="match\//);
   assert.ok(run(`(()=>{const t=w.titles.find(r=>r[5]);w.titles.push([2025,...t.slice(1)]);const result=pages.career('trophies').includes('×2')&&pages.silverware('coach').includes('2025 ·');w.titles.pop();return result})()`));
   const season=run('pages.season(2026)');
-  assert.match(season,/38 матчей · 24 В · 4 Н · 10 П · 67:37 · 76 очков/);
+  assert.match(season.replace(/<[^>]+>/g,''),/38 матчей · 24 В · 4 Н · 10 П · 67:37 · 76 очков/);
   assert.match(season,/data-go="cup\/league:65:1\/2026"/);
   assert.match(season,/Матчи клуба · 61/);
   assert.equal(run('w.titles.filter(t=>t[0]===2026&&t[5]).length'),3);
@@ -319,6 +327,71 @@ async function check(){
   assert.match(run('archive()'),/Расхождений: 0/);
   assert.equal(run('seasonGames(2026).filter(g=>includesClub(g,3)).length'),58);
   assert.equal(run('w.games.some(g=>g.derived)'),false);
-  console.log('OK: 2026 season, 61 fixtures, year-specific routes, groups, player profile, rollover and archive');
+  // Real Madrid 2027: no archive for that year, 61 club games, 10 in the cup.
+  // Keep this fixture independent of the private save and of player numbers.
+  const awards=run(`(apps,extra=[],records=[])=>{
+    const before=w,key='best.y:133:0',title=[2027,4,key,2,0,false];
+    try{
+      w={year:2028,teams:{4:{name:'Real Madrid'},3:{name:'Other'},8:{national:true}},
+        cups:{league:{},europe:{},[key]:{name:'Кубок (Испания)'}},
+        players:{test:['Kylian Mbappé',3,29,4,72,77,0,0,[],[[2027,4,apps],[2027,8,3],...extra]]},
+        records:[[2027,'league',4,73,38],[2027,'europe',4,33,13],[2027,key,4,27,10],...records],
+        titles:[title,title,[2027,3,'league',1,1,true]],honours:[]};
+      return playerAwards('test');
+    }finally{w=before}
+  }`);
+  assert.match(awards(61),/С клубами · 1[\s\S]*Кубок \(Испания\)[\s\S]*2027[\s\S]*Real Madrid · По статистике сезона/);
+  assert.match(awards(52),/С клубами · 1/);
+  for(const html of [awards(51),awards(0),awards(62),awards(61,[[2027,3,1]]),
+    awards(61,[],[[2027,'league',4,73,38]])])assert.match(html,/С клубами · 0/);
+  // A promoted academy player keeps no youth reference in CyberFoot.
+  // Reconnect it only across observed youth squads with an exact identity.
+  const origins=run(`(()=>{
+    const teams={3:{name:'Atlético Madri'},714:{name:'Fola Esch'},8:{name:'Сборная',national:true}};
+    const players={
+      a:['José Antonio',3,20,0,65,44],b:['Esteve López',714,18,3,65,33],
+      c:['Одинаковый',3,19,1,65,30],c2:['Одинаковый',3,19,1,65,31],
+      w:['Не тот возраст',3,21,0,65,30],n:['В сборной',3,20,0,65,30]
+    };
+    const obs=[
+      [9,2028,10,[['3','В сборной',65,20,0,23]]],
+      [10,2027,81,[['3','José Antonio',65,19,0,23],['3','Esteve López',65,17,3,22],['3','Одинаковый',65,18,1,20],['3','Не тот возраст',65,19,0,20],['8','В сборной',65,20,0,20]]],
+      [11,2028,81,[['3','Будущий',65,18,0,20]]],
+      [12,2028,82,[['3','После снимка',65,19,0,20]]]
+    ];
+    const world={year:2028,teams,players:{...players,['Будущий']:['Будущий',3,18,0,65,20]}};
+    return JSON.stringify([...youthOrigins(obs,world,11)]);
+  })()`);
+  const found=new Map(JSON.parse(origins));
+  assert.deepEqual(found.get('a'),{club:'3',year:2027,scan:10});
+  assert.deepEqual(found.get('b'),{club:'3',year:2027,scan:10});
+  assert.equal(found.get('n').year,2028); // same-year earlier scan, not the future one
+  assert.equal(found.has('c'),false); // duplicate current identity is ambiguous
+  assert.equal(found.has('c2'),false);
+  assert.equal(found.has('w'),false);
+  assert.equal(found.has('Будущий'),false); // observations stop at the selected snapshot
+  const ordered=JSON.parse(run(`(()=>{
+    const world={year:2028,day:81,teams:{3:{name:'Клуб'}},players:{x:['Ранний',3,20,0,65],y:['Поздний',3,20,0,65]}};
+    return JSON.stringify([...youthOrigins([
+      [20,2028,5,[['3','Ранний',65,20,0,20]]],
+      [21,2028,90,[['3','Поздний',65,20,0,20]]]
+    ],world,11,81)]);
+  })()`));
+  assert.equal(ordered.some(([id])=>id==='x'),true); // earlier day despite a later scan id
+  assert.equal(ordered.some(([id])=>id==='y'),false); // later day is in the future
+  const originHtml=run(`(()=>{
+    const id=Object.keys(w.players).find(k=>w.players[k][0]==='Álex Baena');
+    const old=new Map(youthOriginsMap);youthOriginsMap.set(id,{club:+player(id)[1],year:w.year,scan:current[0]});
+    const profileHtml=pages.player(id);youthOriginsMap.clear();for(const [k,v] of old)youthOriginsMap.set(k,v);return profileHtml;
+  })()`);
+  assert.match(originHtml,/Воспитанник академии/);
+  assert.match(originHtml,/class="player-origin"/);
+  assert.match(originHtml,/Молодёжный состав · сезон 2026/);
+  const youthHtml=run(`(()=>{
+    const t=w.teams[3],oldu=t.youth;t.youth=[['Тестовый Выпускник',65,18,2,31]];
+    const clubHtml=pages.club('3'),squadHtml=pages.squad();t.youth=oldu;return [clubHtml,squadHtml];
+  })()`);
+  for(const html of youthHtml){assert.match(html,/Академия · 1/);assert.match(html,/Тестовый Выпускник/);assert.match(html,/Центральный защитник · 18 лет/);}
+  console.log('OK: 2026 season, 61 fixtures, year-specific routes, groups, player profile, rollover, academy and archive');
 }
 check().catch(e=>{console.error(e);process.exitCode=1});

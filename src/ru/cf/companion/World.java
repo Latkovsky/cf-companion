@@ -73,7 +73,12 @@ final class World {
         int id=num(t,"a");String key=""+id;
         if(teams.has(key))return;
         JSONArray members=new JSONArray();for(Object p:list(t,"L"))if(num(p,"a")>=0)members.put(num(p,"a"));
-        JSONObject item=new JSONObject().put("name",str(t,"l0")).put("country",num(t,"g")).put("stadium",str(get(t,"X"),"a")).put("badge",str(t,"c")).put("color",str(t,"T")).put("members",members).put("national",national);
+        // Youth squad (best.q). It is separate from the senior pool; a promoted
+        // player loses this list entry, so companion keeps observations across scans.
+        JSONArray youth=new JSONArray();
+        for(Object q:list(t,"M"))if(type(q).equals("best.q")&&!str(q,"a").isEmpty())
+            youth.put(row(str(q,"a"),num(q,"d"),num(q,"c"),num(q,"e"),num(q,"f")));
+        JSONObject item=new JSONObject().put("name",str(t,"l0")).put("country",num(t,"g")).put("stadium",str(get(t,"X"),"a")).put("badge",str(t,"c")).put("color",str(t,"T")).put("members",members).put("youth",youth).put("national",national);
         teams.put(key,item);trophies(t,"k0",id);
         for(Object r:list(t,"W"))if(type(r).equals("best.e0")&&num(r,"a")<season&&get(r,"b")!=null){
             records.put(row(year-season+num(r,"a"),competition(get(r,"b")),id,

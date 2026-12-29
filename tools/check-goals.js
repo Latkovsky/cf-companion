@@ -7,12 +7,20 @@ const scans=worlds.map((w,i)=>[7+i,'slot',w.year,w.day,w.coach,w.mine,0,w.played
 const nodes={};
 const ctx=vm.createContext({console,window:{},scrollTo(){},document:{
   querySelector:k=>k==='#search'?null:(nodes[k]??={}),addEventListener(){}
-},fetch:async path=>({json:async()=>{
-  if(path==='index.json')return scans;
-  if(path==='crests.json')return {};
-  if(path==='tournaments.json')return JSON.parse(fs.readFileSync('assets/tournaments.json','utf8'));
-  return {world:worlds[Number(path.split('/')[1])-7],moves:[]};
-}})});
+},fetch:async path=>({
+  json:async()=>{
+    if(path==='index.json')return scans;
+    if(path==='crests.json')return {};
+    if(path==='tournaments.json')return JSON.parse(fs.readFileSync('assets/tournaments.json','utf8'));
+    return {world:worlds[Number(path.split('/')[1])-7],moves:[]};
+  },
+  text:async()=>{
+    if(path==='index.json')return JSON.stringify(scans);
+    if(path==='crests.json')return '{}';
+    if(path==='tournaments.json')return read('assets/tournaments.json');
+    return JSON.stringify({world:worlds[Number(path.split('/')[1])-7],moves:[]});
+  }
+})});
 const run=s=>vm.runInContext(s,ctx);
 async function test(){
   run(read('assets/history.js'));
@@ -26,7 +34,7 @@ async function test(){
   assert.equal(result([scorer(2,0,1),scorer(1,0,1)],[2,1]),'[[1,2],[0,1]]');
   assert.equal(result([scorer(1,1),scorer(1,1)],[1,1]),'null');
   assert.equal(result([scorer(2,0,1),scorer(1,0,1),scorer(1,0,2)],[1,2,1]),'[[0,1],[0,1],[0,0]]');
-  const [first,third]=worlds;
+  const [first]=worlds,third=run('w');
   const club=third.games.filter(g=>g[1]==='league:65:1'&&g.slice(2,4).includes(3));
   const [granada,barcelona,sevilla,next]=club;
   const resolve=async g=>(await run('resolveMatch')(g)).authors,match=run('match'),evidence=run('goalEvidence');

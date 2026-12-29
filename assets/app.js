@@ -10,26 +10,63 @@ const icons=[['home','Главная','M3 10L12 3L21 10V21H15V14H9V21H3Z'],['car
 let fees=new Map(),loanMoves=new Map();
 const tournamentResults=new Map();
 let generation=0,stages,recovered,archiveGames,years,peopleByName,seasonScans;
-const snapshot=async id=>(await fetch('world/'+id)).json();
+let youthHistory=[],youthOriginsMap=new Map(),peopleSearch=[],teamSearch=[],uiAssetsLoaded=false;
+// Cache compressed response text, not parsed worlds. Bound total memory so
+// opening many archived seasons cannot accumulate tens of megabytes forever.
+const SNAPSHOT_LIMIT=4,SNAPSHOT_CHARS=56e6;
+const snapshotCache=new Map();
+let snapshotChars=0;
+function trimSnapshots(){
+  snapshotChars=[...snapshotCache.values()].reduce((n,e)=>n+(e.text?.length||0),0);
+  for(const [id,e] of snapshotCache){
+    if(snapshotCache.size<=SNAPSHOT_LIMIT&&snapshotChars<=SNAPSHOT_CHARS)break;
+    if(e.text==null)continue;
+    snapshotCache.delete(id);snapshotChars-=e.text.length;
+  }
+}
+function forgetSnapshots(test=(()=>true)){
+  for(const [id,e] of [...snapshotCache])if(test(id)){snapshotCache.delete(id);if(e.text)snapshotChars-=e.text.length}
+}
+function snapshot(id){
+  let entry=snapshotCache.get(id);
+  if(entry){snapshotCache.delete(id);snapshotCache.set(id,entry)}
+  else{
+    const promise=fetch('world/'+id).then(response=>{
+      if(response.ok===false)throw new Error('Снимок недоступен');
+      return response.text();
+    });
+    entry={promise,text:null};snapshotCache.set(id,entry);
+    promise.then(text=>{
+      if(snapshotCache.get(id)!==entry)return;
+      entry.text=text;trimSnapshots();
+    }).catch(()=>{if(snapshotCache.get(id)===entry)snapshotCache.delete(id)});
+  }
+  return entry.promise.then(text=>JSON.parse(text));
+}
 let loading=false;
 function locationState(){
   const state={id:current?.[0],route,y:window.scrollY||0};
   if(route==='world'||route==='career/seasons'||route.startsWith('club/')||route.startsWith('player/'))state.ui={openYears:[...view.querySelectorAll('[data-season][aria-expanded="true"]')].map(b=>b.dataset.season)};
   if(route==='home')state.ui={boards:[...view.querySelectorAll('[data-board][aria-expanded="true"]')].map(b=>b.dataset.board)};
-  if(route==='world')state.ui.query=$('#cup-query')?.value||'';
+  if(route==='world')state.ui={...(state.ui||{}),query:$('#cup-query')?.value||''};
   if(route==='managers'&&$('#manager-query'))state.ui={managerQuery:$('#manager-query').value,limit:managerLimit};
+  if(route==='players'||route==='clubs')state.ui={directoryQuery:$('#search')?.value||'',directoryLimit:offset||80};
   if(route.split('/')[0]==='moves')state.ui={query:$('#transfer-search')?.value||'',limit:transferOffset};
   return state;
+}
+async function loadUiAssets(){
+  if(uiAssetsLoaded)return;
+  [badges,tournamentBadges]=await Promise.all(['crests.json','tournaments.json'].map(async file=>(await fetch(file)).json()));
+  uiAssetsLoaded=true;
 }
 async function load(id,destination='home',history=[],y=0,restore){
   loading=true;
   const token=++generation;
   try{
-    const list=await (await fetch('index.json')).json();
-    [badges,tournamentBadges]=await Promise.all(['crests.json','tournaments.json'].map(async file=>(await fetch(file)).json()));
+    const [list]=await Promise.all([fetch('index.json').then(response=>response.json()),loadUiAssets()]);
     const selected=list.find(a=>a[0]===+id)||list[0];
     if(selected){
-      const {world,moves:changes,missing:absent=[],finances=[],loanScans=[]}=await snapshot(selected[0]);
+      const {world,moves:changes,missing:absent=[],finances=[],loanScans=[],youth:youthRows=[]}=await snapshot(selected[0]);
       const scans=list.filter(a=>a[1]===selected[1]).sort((a,b)=>a[2]-b[2]||a[3]-b[3]||a[7]-b[7]||a[0]-b[0]);
       const last=new Map(scans.map(a=>[a[2],a])),first=scans.find(a=>a[2]===world.year);
       last.set(world.year,selected);
@@ -63,7 +100,7 @@ async function load(id,destination='home',history=[],y=0,restore){
       }
       if(token!==generation)return;
       archiveStaff=staff;
-      index=list;current=selected;w=world;exits=retirementHistory(world,absent,departed);moves=changes.concat(extra).sort((a,b)=>b[4]-a[4]||b[5]-a[5]);
+      index=list;current=selected;w=world;youthHistory=youthRows;exits=retirementHistory(world,absent,departed);moves=changes.concat(extra).sort((a,b)=>b[4]-a[4]||b[5]-a[5]);
       loanMoves=loanEvents(moves,loanScans,finances);
       fees=transferFees(world.year,changes,absent,finances,loanMoves);
       seasonScans=last;prepare(prior);
@@ -72,8 +109,9 @@ async function load(id,destination='home',history=[],y=0,restore){
     if(token!==generation)return;
     if(!selected){
       w=null;index=[];current=null;history=[];destination='home';$('#season').hidden=true;
-      moves=[];exits=[];byTeam={};byCup={};seasonScans=new Map();seasonDetails.clear();
+      moves=[];exits=[];byTeam={};byCup={};seasonScans=new Map();seasonDetails.clear();youthHistory=[];youthOriginsMap=new Map();
     }
+    if(!busy){msg.hidden=true;msg.className=''}
     stack=history;route=destination;render(restore);scrollTo(0,y);
   }catch(e){
     if(token!==generation)return;
@@ -94,6 +132,9 @@ window.progress=(n,text,running)=>{
   if($('#scan'))$('#scan').disabled=busy;
   if(running)return;
   if(n===100){
+    // A repeat import can add a new parser overlay (for example, youth squads)
+    // while keeping the same snapshot id. Never serve the previous text.
+    forgetSnapshots();
     if(refreshing&&(route!=='home'||loading))pendingLive=true;
     else{pendingLive=false;load()}
   }
@@ -145,6 +186,10 @@ window.backPage=()=>{
 document.addEventListener('click',e=>{
   if(e.target.id==='more-panel'||e.target.id==='sheet-grip')return menu(false);
   const b=e.target.closest('button');if(!b||loading||removing)return;
+  if(b.id==='search-clear'){
+    const input=$('#search');if(!input)return;
+    input.value='';input.oninput?.();input.focus();return;
+  }
   if(b.hasAttribute('data-delete'))return confirmRemoval(+b.dataset.delete,b.dataset.scope==='slot');
   if(b.hasAttribute('data-board')){
     const key=b.dataset.board,open=b.getAttribute('aria-expanded')!=='true';
@@ -200,11 +245,25 @@ if(page==='player'){
   else for(const button of view.querySelectorAll('[data-person][aria-expanded="true"]'))loadPlayerYear(button);
 }
 if(page==='managers'&&w.managers?.length)setupManagers(restore);
-if($('#search')){$('#search').oninput=()=>search(page);search(page)} }
+if($('#search')){
+  const pageRoute=page,input=$('#search');
+  if(restore?.directoryQuery)input.value=restore.directoryQuery;
+  input.oninput=()=>search(pageRoute);
+  search(pageRoute,restore?.directoryLimit||80);
+} }
 let leagues,byTeam,byCup,allPeople,allTeams,previousRoster;
 const seasonDetails=new Map();
-const date=(day,year=w.year)=>new Date(Date.UTC(year,0,day+1)).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-const stamp=n=>new Date(n).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const dateCache=new Map(),stampCache=new Map();
+const date=(day,year=w.year)=>{
+  const key=day+'/'+year;let text=dateCache.get(key);
+  if(text==null){text=new Date(Date.UTC(year,0,day+1)).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});dateCache.set(key,text);if(dateCache.size>1600)dateCache.clear();}
+  return text;
+};
+const stamp=n=>{
+  let text=stampCache.get(n);
+  if(text==null){text=new Date(n).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});stampCache.set(n,text);if(stampCache.size>300)stampCache.clear();}
+  return text;
+};
 const team=id=>w.teams[id]||{},name=id=>esc(team(id).name||`Команда №${id}`),country=id=>esc(w.countries[id]||''),cup=id=>esc(w.cups[id]?.name||'Турнир'),player=id=>w.players[id];
 // National cup IDs vary with the enabled countries. Resolve them by name;
 // league keys encode country and tier, international classes identify the event.
@@ -243,10 +302,13 @@ function prepare(prior){
   tournamentResults.clear();
   prepareManagers();
   previousRoster=seasonRoster(prior,w);
+  youthOriginsMap=youthOrigins(youthHistory,w,current?.[0],current?.[3]??w.day);
   seasonDetails.clear();
   transferList=[];transferSource=[];
   leagues={};byTeam={};allPeople=Object.keys(w.players);
   allTeams=Object.keys(w.teams).sort((a,b)=>team(a).name.localeCompare(team(b).name,'ru'));
+  peopleSearch=allPeople.map(i=>{const p=player(i);return [String(i),searchKey(p[0]+' '+team(p[1]).name)]});
+  teamSearch=allTeams.map(i=>[String(i),searchKey(team(i).name+' '+w.countries[team(i).country])]);
   const ids=competitionIndex(w);
   for(const [k,c] of Object.entries(w.cups))for(const id of c.order||[])leagues[id]=k;
   ({calendar:byCup,stages,recovered}=calendarFor(w));
@@ -492,13 +554,31 @@ function roster(players,lent=false){
   const sorted=players.filter(i=>player(i)).sort((a,b)=>player(a)[3]-player(b)[3]);
   return group(sorted.map(i=>squadRow(i,lent)));
 }
+function youthRow([n,nation,age,role,power]){
+  const code=pos[role]||'—',label=roleNames[role]||'Позиция неизвестна';
+  return `<div class="row squad-row youth-row role-${roleNames[role]?role:'other'}">${portrait(nation,32)}<div class="grow"><b>${esc(n)}</b><small>${label} · ${ageText(age)}</small></div>
+    <span class="role-code" aria-label="${label}">${code}</span><span class="squad-power"><strong>${esc(power??'—')}</strong><small>сила</small></span></div>`;
+}
+function youthSection(id){
+  const list=team(id).youth||[];
+  return list.length?heading('Академия · '+list.length)+group(list.map(youthRow)):'';
+}
+function academyGraduates(id){
+  const ids=[...youthOriginsMap].filter(([pid,o])=>o.club===String(id)&&player(pid))
+    .sort((a,b)=>b[1].year-a[1].year||player(a[0])[0].localeCompare(player(b[0])[0],'ru')).map(([pid])=>pid);
+  return ids.length?heading('Воспитанники · '+ids.length)+group(ids.map(pid=>{
+    const p=player(pid),o=youthOriginsMap.get(pid);
+    return row('player/'+pid,portrait(p[4]),esc(p[0]),`${pos[p[3]]||'—'} · ${name(p[1])} · ${ageText(p[2])}<br><span class="origin-mark">Выпуск академии · ${o.year}</span>`);
+  })):'';
+}
+function academySection(id){return academyGraduates(id)+youthSection(id)}
 function squad(){
   const id=w.mine,t=team(id);
   if(!t.members)return empty('Нет состава в этом снимке.');
   const lent=Object.keys(w.loans||{}).filter(i=>loanOwner(i)===id&&player(i));
   const players=t.members.filter(i=>player(i));
   return '<h1>Состав</h1>'+group([clubRow(id)])+heading('Игроки · '+players.length)+roster(players)+
-    (lent.length?heading('Отданы в аренду · '+lent.length)+roster(lent,true):'');
+    youthSection(id)+(lent.length?heading('Отданы в аренду · '+lent.length)+roster(lent,true):'');
 }
 function finances(){
   const id=w.mine,full=w.clubFinance,totals=w.transferTotals;
@@ -527,8 +607,8 @@ function home(idParam,tab,boards){
     group([row('world','',`${w.played} из ${w.games.length} матчей`,`${goals(w.goals)} · ${allPeople.length.toLocaleString('ru-RU')} игроков`),row('moves','','Трансферы',moveSummary(moves))])+
     `<small class="center">${current[8]?'Локальная копия':'Из игры'} · ${stamp(current[6])} · ${go('archive','История снимков','link')}</small>${update()}`;
 }
-function tabs(arr,active){return `<div class="tabs">${arr.map(([path,s])=>go(path,s,path===active?'on':'')).join('')}</div>`}
-function games(id,tab='done'){const gs=id.startsWith('c:')?byCup[id.slice(2)]||[]:byTeam[id]||[],base='games/'+id+'/';return `<h1>${id.startsWith('c:')?cup(id.slice(2)):name(id)}</h1>`+tabs([[base+'done','Результаты'],[base+'next','Календарь']],base+tab)+showGames(tab==='done'?gs.filter(played).reverse():gs.filter(g=>!played(g)))}
+function tabs(arr,active,className=''){return `<div class="tabs${className?' '+className:''}">${arr.map(([path,s])=>go(path,s,path===active?'on':'')).join('')}</div>`}
+function games(id,tab='done'){const gs=id.startsWith('c:')?byCup[id.slice(2)]||[]:byTeam[id]||[],base='games/'+id+'/';return `<h1>${id.startsWith('c:')?cup(id.slice(2)):name(id)}</h1>`+tabs([[base+'done','Результаты'],[base+'next','Календарь']],base+tab,'page-tabs')+showGames(tab==='done'?gs.filter(played).reverse():gs.filter(g=>!played(g)))}
 function tournamentGroups(){
   const countries=new Map(),international=[],national=[];
   const ids=new Map(Object.entries(w.countries).map(([i,n])=>[n,+i]));
@@ -700,9 +780,10 @@ function resultLabel(year,key,id,place){
   const won=label.includes('Победитель')||place===1&&w.cups[key]?.league&&year<w.year;
   return `<b class="${won?'gold':'rank'}">${label}</b>`;
 }
+const formText=(v,d,l)=>`<span class="nowrap">${v} В</span> · <span class="nowrap">${d} Н</span> · <span class="nowrap">${l} П</span>`;
 function recordText([year,c,id,pts,n,v,l,gf,ga,place]){
   const rank=resultLabel(year,c,id,place)+' · ';
-  return `${rank}${matches(n)} · ${v} В · ${n-v-l} Н · ${l} П · ${gf}:${ga}${w.cups[c]?.league?' · '+quantity(pts,'очко','очка','очков'):''}`;
+  return `${rank}${matches(n)} · ${formText(v,n-v-l,l)} · <span class="nowrap">${gf}:${ga}</span>${w.cups[c]?.league?' · '+quantity(pts,'очко','очка','очков'):''}`;
 }
 function recordRows(records){
   return group(records.map(r=>row(cupPath(r[1],r[0]),tournamentBadge(r[1]),cup(r[1]),recordText(r))));
@@ -829,10 +910,10 @@ function club(id,year=w.year,openYears=[]){
   return `<section class="hero club-head">${profileFlag(t.country)}<div class="flex">${t.national?portrait(t.country,58):badge(id,58)}<div class="grow"><span class="eyebrow">${country(t.country)} · ${w.year}</span><h1>${name(id)}</h1><small>${esc(t.stadium)}</small></div></div>${summary(id,gs)}</section>`+
     (current.length?group(current.map(i=>managerRow(i,'Главный тренер',id))):staff.length?archivedRows(id,w.year):!w.managers?.length?missingManagers():'')+
     (l?group([row('cup/'+l,tournamentBadge(l),cup(l),'Таблица и результаты')]):'')+
-    tabs([['games/'+id+'/done','Результаты'],['games/'+id+'/next','Календарь'],['moves/'+id,'Трансферы']])+
+    tabs([['games/'+id+'/done','Результаты'],['games/'+id+'/next','Календарь'],['moves/'+id,'Трансферы']],undefined,'club-tabs')+
     heading('Сезоны')+group(buttons)+trophyList(id)+
     (w.managers?.length||staff.length?heading('Тренеры','teamManagers/'+id,'История →')+(staff.length?'':teamHistory(id,true)):'')+
-    heading('Состав · '+t.members.length)+roster(t.members)+
+    heading('Состав · '+t.members.length)+roster(t.members)+academySection(id)+
     (lent.length?heading('Отданы в аренду · '+lent.length)+roster(lent,true):'');
 }
 function scorerId(h){
@@ -911,7 +992,12 @@ function playerAwards(id){
   for(const y of [...years].sort((a,b)=>b-a)){
     const info=seasonDetails.get(id+'/'+y);
     const club=y===w.year-1?previousRoster.get(id):info?.club;
-    for(const k of playerWins(y,club))clubs.push([y,club,k]);
+    const inferred=club==null&&y<w.year?seasonParticipation(w,hist,y):null;
+    const winner=club??inferred?.club;
+    for(const k of playerWins(y,winner)){
+      if(inferred&&!inferred.competitions.has(k))continue;
+      clubs.push([y,winner,k,!!inferred]);
+    }
     // Some national teams have no roll of trophies. Match the tournament's
     // champion to this player's verified appearances, not to nationality.
     const seen=new Set();
@@ -923,30 +1009,41 @@ function playerAwards(id){
     }
   }
   const honours=w.honours.filter(h=>h[4]===n&&scorerId(h)===id).sort((a,b)=>b[0]-a[0]);
-  const medals=(title,list,blank)=>heading(title+' · '+list.length)+group(list.map(([y,t,k])=>
-    row(cupPath(k,y),trophy(k,52),cup(k),`<b class="gold">${y}</b> · ${name(t)}`,badge(t,30))),blank);
+  const medals=(title,list,blank)=>heading(title+' · '+list.length)+group(list.map(([y,t,k,inferred])=>
+    row(cupPath(k,y),trophy(k,52),cup(k),`<b class="gold">${y}</b> · ${name(t)}${inferred?' · По статистике сезона':''}`,badge(t,30))),blank);
   return medals('С клубами',clubs,'Нет подтверждённых клубных трофеев.')+
     medals('Со сборной',national,'Нет подтверждённых трофеев сборной.')+
     heading('Отметки в турнирах · '+honours.length)+group(honours.map(h=>row(cupPath(h[1],h[0]),tournamentBadge(h[1],40),cup(h[1]),`${h[0]} · ${name(h[5])} · ${goals(h[6])}`)),'В итогах турниров нет отметок игрока.')+
-    '<small class="awards-note">Клубные трофеи — по составу в последнем снимке сезона. Для сборной учитываются матчи игрока в выигранном турнире.</small>';
+    '<small class="awards-note">Клубные трофеи — по составу в последнем снимке сезона. Если состав неизвестен, участие в турнире можно вычислить по числу матчей игрока и клуба. Для сборной учитываются матчи игрока в выигранном турнире.</small>';
 }
 async function loadPlayerAwards(id){
   const panel=$('#player-awards');
+  if(!panel)return;
   const years=[...new Set(player(id)[9].map(r=>r[0]))].filter(y=>y<w.year&&seasonScans.has(y)&&!seasonDetails.has(id+'/'+y));
   if(!years.length)return;
   const status=panel.querySelector('.award-status');
   status.textContent='Проверяю архив сезонов…';
-  let failed=false;
-  for(const y of years){
-    if(!panel.isConnected)return;
-    try{await playerSeasonInfo(id,y)}catch(error){failed=true;console.warn('Нет снимка сезона',error)}
+  const source=w,token=generation;
+  let failed=false,next=0;
+  async function worker(){
+    while(next<years.length){
+      const y=years[next++];
+      if(!panel.isConnected||w!==source||token!==generation)return;
+      try{await playerSeasonInfo(id,y)}catch(error){failed=true;console.warn('Нет снимка сезона',error)}
+    }
   }
-  if(panel.isConnected){
+  // Two readers use the snapshot cache without accumulating every parsed world at once.
+  await Promise.all([worker(),worker()]);
+  if(panel.isConnected&&w===source&&token===generation){
     panel.querySelector('.award-body').innerHTML=playerAwards(id);
     status.textContent=failed?'Часть сезонов не удалось проверить.':'';
   }
 }
 function profileFlag(nation){return Number.isInteger(nation)&&flags[nation]?`<img class="player-flag" src="flags/${nation}.webp" alt="">`:''}
+function playerOrigin(id){
+  const o=youthOriginsMap.get(String(id));
+  return o?go('club/'+o.club,`${badge(o.club,26)}<span><b>Воспитанник академии ${name(o.club)}</b><small>Молодёжный состав · сезон ${o.year}</small></span>`,'player-origin'):'';
+}
 function profile(id,tab='seasons',openYears=[]){
   id=String(id);
   const person=player(id);
@@ -954,7 +1051,7 @@ function profile(id,tab='seasons',openYears=[]){
   const [n,cl,age,p,nation,power,,,ratings,hist]=person;
   const base='player/'+id,awards=tab==='awards';
   const flag=profileFlag(nation);
-  const head=`<section class="hero player-head">${flag}<div class="player-identity"><div class="eyebrow">${country(nation)} · ${ageText(age)} · ${roleNames[p]||'—'}</div><h1>${esc(n)}</h1></div><div class="player-power"><strong>${power}</strong><span>Сила</span></div></section>`+
+  const head=`<section class="hero player-head">${flag}<div class="player-identity"><div class="eyebrow">${country(nation)} · ${ageText(age)} · ${roleNames[p]||'—'}</div><h1>${esc(n)}</h1>${playerOrigin(id)}</div><div class="player-power"><strong>${power}</strong><span>Сила</span></div></section>`+
     tabs([[base,'Сезоны'],[base+'/awards','Награды']],awards?base+'/awards':base);
   if(!seasonDetails.has(id+'/'+w.year))seasonDetails.set(id+'/'+w.year,{lines:playerCompetitions(w,w,id),day:w.day});
   if(awards)return head+`<section id="player-awards"><small class="award-status"></small><div class="award-body">${playerAwards(id)}</div></section>`;
@@ -1028,7 +1125,10 @@ function moveRow(m){
     `<div class="transfer-route">${club(a)}<span aria-label="перешёл в">→</span>${club(b)}</div><small>${when}</small></article>`;
 }
 let transferList=[],transferOffset=0,transferRow,transferSource=[];
-const normalizeTransfer=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
+function searchKey(s){
+  return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/ё/g,'е').trim();
+}
+const normalizeTransfer=searchKey;
 function transferMatches(m,q){
   return normalizeTransfer([m[1],team(m[2]).name,team(m[3]).name].join(' ')).includes(q);
 }
@@ -1099,9 +1199,15 @@ function transfers(id,tab='season'){
   if(loanList.length||direction==='loans')options.push([path+'-loans','Аренды · '+loanList.length]);
   const filters=options.length>1?`<div class="move-filter">${tabs(options,base+tab)}</div>`:'';
   transferSource=displayed;
-  const searchBox=displayed.length>10?'<input type="search" id="transfer-search" placeholder="Игрок или клуб" aria-label="Игрок или клуб"><small id="transfer-count"></small>':'';
+  const sameSlot=index.filter(a=>a[1]===current?.[1]);
+  const noHistory=kind!=='coaches'&&sameSlot.length<2;
+  const missingScans=noHistory?empty(`Сделки и межсезонные переходы вычисляются по двум и более снимкам одного сейва. В архиве этого сейва сейчас ${sameSlot.length} снимок, снимков прошлых сезонов нет. Сначала сохранись в CyberFoot, затем нажми кнопку ниже — Companion сравнит снимки и покажет трансферы.`)+update():'';
   const totals=w.transferTotals;
   const finance=kind==='season'&&totals&&(!id||id==totals[0])?`<div class="transfer-finance"><small>${name(totals[0])} · ${w.year}</small><div><span>Покупки <b>${totals[1].toLocaleString('ru-RU')}</b></span><span>Продажи <b>${totals[2].toLocaleString('ru-RU')}</b></span></div></div>`:'';
+  if(noHistory&&kind!=='season')return head+filters+missingScans+finance;
+  if(noHistory)return head+filters+missingScans+finance+
+    (coaches.length?heading('Стали тренерами · '+coaches.length,base+'coaches','Все →')+group(coaches.slice(0,3).map(coachingRow)):'');
+  const searchBox=displayed.length>10?'<input type="search" id="transfer-search" placeholder="Игрок или клуб" aria-label="Игрок или клуб"><small id="transfer-count"></small>':'';
   const recent=retired.filter(m=>m[8]!==null);
   return head+filters+finance+searchBox+'<div id="transfer-results">'+transferRows(displayed,moveRow,'За выбранный период трансферов не найдено.')+'</div>'+
     (kind==='season'&&displayed.some(m=>fees.has(m))?'<p class="muted">≈ Сумма рассчитана по финансам клуба, если между снимками замечена одна покупка или одна продажа. Часть сделок могла не попасть в архив.</p>':'')+
@@ -1180,7 +1286,7 @@ function teamHistory(id,brief=false){
     const seasons=[...new Set(rows.map(r=>r[0]))];
     const desc=seasons.map(y=>{
       const [n,v,l]=rows.filter(r=>r[0]===y).reduce((sum,r)=>sum.map((a,j)=>a+r[j+2]),[0,0,0]);
-      return `${y} · ${matches(n)} · ${v} В · ${n-v-l} Н · ${l} П`;
+      return `${y} · ${matches(n)} · ${formText(v,n-v-l,l)}`;
     });
     const status=active?'<b class="green">Сейчас</b>':'Бывший тренер';
     return managerRow(i,[status,...desc].join('<br>'),id);
@@ -1311,7 +1417,7 @@ function coachClubs(){
     const yearsText=labels.length>1&&labels.at(-1)-labels[0]+1===labels.length?labels[0]+'–'+labels.at(-1):labels.join(', ');
     const status=active?'Сейчас':t===previous?'Предыдущий клуб':'Ранее';
     const when=active&&date?'с '+date:yearsText||date||seen||'';
-    const totals=games?`<small>${matches(games)} · ${wins} В · ${games-wins-losses} Н · ${losses} П</small>`:'';
+    const totals=games?`<small>${matches(games)} · ${formText(wins,games-wins-losses,losses)}</small>`:'';
     return `<div class="row tenure${active?' active':''}">${badge(t,34)}<div class="grow"><span class="tenure-label">${status}${when?' · '+when:''}</span><b>${name(t)}</b>${totals}</div></div>`;
   }),'Клубы пока не указаны.');
 }
@@ -1328,7 +1434,7 @@ function career(section,tab,openYears=[]){
     heading('Трансферы')+group([row('moves/'+w.mine,badge(w.mine),name(w.mine),'Пришли и ушли'),row('moves','','Все клубы','Трансферы за сезон')]);
 }
 function seasonLabel(y,t,n,v,l,won){
-  return `<strong>${y}</strong>${badge(t,38)}<div class="grow"><b>${name(t)}</b><small>${n?`${matches(n)} · ${v} В · ${n-v-l} Н · ${l} П`:'Нет матчей в снимке'}</small></div>${won?`<span class="won">🏆 ${won}</span>`:''}`;
+  return `<strong>${y}</strong>${badge(t,38)}<div class="grow"><b>${name(t)}</b><small>${n?`${matches(n)} · ${formText(v,n-v-l,l)}`:'Нет матчей в снимке'}</small></div>${won?`<span class="won">🏆 ${won}</span>`:''}`;
 }
 function seasonButton(path,y,t,n,v,l,won){
   return go(path,seasonLabel(y,t,n,v,l,won)+'<span>›</span>','row season-button');
@@ -1376,7 +1482,7 @@ function seasonReport(y,t,job){
     const league=w.cups[k]?.league;
     const rank=resultLabel(y,k,teamId,place)+' · ';
     const points=league&&Number.isFinite(pts)?`${pts} очк. · `:'';
-    return row(cupPath(k,y),league?tournamentBadge(k):trophy(k),cup(k),`${rank}${points}${matches(num)}<br>${win} В · ${num-win-loss} Н · ${loss} П · Голы ${gf}:${ga}`);
+    return row(cupPath(k,y),league?tournamentBadge(k):trophy(k),cup(k),`${rank}${points}${matches(num)}<br>${formText(win,num-win-loss,loss)} · Голы ${gf}:${ga}`);
   });
   return `<section class="hero"><div class="flex">${badge(t,58)}<div class="grow"><div class="eyebrow">Сезон ${y}</div><h1>${name(t)}</h1><small>${names}</small></div></div>`+
     stats([[n,'Матчи'],[v,'Победы'],[d,'Ничьи'],[l,'Поражения']])+
@@ -1421,6 +1527,8 @@ window.archiveRemoved=async(id,whole,ok)=>{
   busy=false;refreshing=false;
   if(!ok){archiveStatus('Не удалось удалить. Откройте архив заново и повторите попытку.',true);return}
   const slot=index.find(a=>a[0]===id)?.[1];
+  const removedIds=new Set(index.filter(a=>whole?a[1]===slot:a[0]===id).map(a=>a[0]));
+  forgetSnapshots(snapshotId=>removedIds.has(snapshotId));
   const remaining=index.filter(a=>whole?a[1]!==slot:a[0]!==id);
   const same=remaining.find(a=>a[1]===slot);
   const keep=remaining.find(a=>a[0]===current?.[0])||same||remaining[0];
@@ -1447,9 +1555,26 @@ function saveArchive(id){
  return '<h1>'+esc(selected[4])+'</h1><p class="muted">'+esc(selected[1].split('/')[0])+' · '+items.length+' снимков. Выберите снимок, чтобы открыть его данные.</p>'+group(items.map(([snap,slot,y,d,c,t,time,n,copy])=>archiveEntry(row('snap/'+snap,'',`${date(d,y)} · ${esc(c)}`,`${stamp(time)} · ${matches(n)} · ${copy?'локальная копия':'из игры'}`,snap===current[0]?'✓':'›'),snap,'snapshot')),'В этом сейве пока нет снимков.')
 }
 let results,offset,draw;
-function directory(p){return `<h1>${p?'Игроки':'Клубы и сборные'}</h1><input type="search" placeholder="${p?'Имя игрока или клуб':'Клуб или страна'}" id="search"><small id="found"></small><div id="rows" class="group"></div><div id="extra"></div>`}
-function search(page){let q=$('#search').value.toLowerCase().trim(),people=page==='players';results=(people?allPeople:allTeams).filter(i=>(people?player(i)[0]+' '+team(player(i)[1]).name:team(i).name+' '+w.countries[team(i).country]).toLowerCase().includes(q));offset=0;draw=people?i=>person(i):clubRow;$('#rows').innerHTML='';$('#found').textContent=`Найдено: ${results.length}`;more()}
-function more(){$('#rows').insertAdjacentHTML('beforeend',results.slice(offset,offset+80).map(draw).join(''));offset+=80;$('#extra').innerHTML=offset<results.length?go('more','Показать ещё','primary'):''}
+function directory(p){
+  return `<h1>${p?'Игроки':'Клубы и сборные'}</h1><p class="muted">${p?'Найдите футболиста по имени или названию клуба.':'Найдите клуб или сборную по названию или стране.'}</p>
+    <div class="search-box"><input type="search" placeholder="${p?'Имя игрока или клуб':'Клуб или страна'}" id="search" aria-label="${p?'Поиск игрока или клуба':'Поиск клуба или страны'}" autocomplete="off"><button type="button" id="search-clear" aria-label="Очистить поиск" hidden>×</button></div>
+    <small id="found" aria-live="polite"></small><div id="rows" class="group"></div><div id="extra"></div>`;
+}
+function search(page,limit=80){
+  const input=$('#search'),q=searchKey(input?.value||''),people=page==='players',source=people?peopleSearch:teamSearch;
+  results=(q?source.filter(([,key])=>key.includes(q)):source).map(([id])=>id);
+  offset=0;draw=people?i=>person(i):clubRow;
+  if($('#search-clear'))$('#search-clear').hidden=!q;
+  $('#found').textContent=`Найдено: ${results.length}`;
+  $('#rows').innerHTML=results.length?'':empty(people?'Игроки не найдены. Проверьте написание или очистите поиск.':'Клубы не найдены. Проверьте написание или очистите поиск.');
+  $('#extra').innerHTML='';
+  while(offset<limit&&offset<results.length)more();
+}
+function more(){
+  if(!results.length)return;
+  $('#rows').insertAdjacentHTML('beforeend',results.slice(offset,offset+80).map(draw).join(''));offset+=80;
+  $('#extra').innerHTML=offset<results.length?go('more','Показать ещё','primary'):'';
+}
 const pages={champions,squad,finances,scorers,clubYear,managers,manager,teamManagers,home,match,career,coachYear,silverware,world:tournament,club,cup:competition,games,archive,slot:saveArchive,moves:transfers,clubs:()=>directory(false),players:()=>directory(true),
  seasons,season:seasonPage,player:profile};
 load().then(window.refreshLive);
